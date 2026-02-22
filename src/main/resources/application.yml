@@ -1,0 +1,53 @@
+server:
+  port: 8080 # The Gateway MUST run on 8080 to satisfy the frontend's hardcoded requirement
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:3000"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+      routes:
+        # Route for Authentication Service
+        # Any request starting with /auth/ triggers this route
+        - id: auth-service-route
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth/**, /user/**
+        
+        # Route for TripBuddy Service (Core Domain)
+        # Any request starting with /api/ triggers this route (assuming backend uses /api prefix, adjusting based on exploration)
+        # Also catching /trip/ just in case
+        - id: tripbuddy-service-route
+          uri: lb://TRIPBUDDY-DEV
+          predicates:
+            - Path=/api/**, /trip/**, /trips/**
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
